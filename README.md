@@ -101,6 +101,110 @@ bumperbot_py_examples
 
 ---
 
+## Example: simple Python publisher
+
+The `simple_publisher` node publishes a `std_msgs/msg/String` message on the `/chatter` topic once per second.
+
+### 1. Write the node
+
+Create the script inside the package's Python module:
+
+```
+src/bumperbot_py_examples/bumperbot_py_examples/simple_publisher.py
+```
+
+### 2. Register it in `setup.py`
+
+Add the node to `console_scripts` so `ros2 run` can find it:
+
+```python
+entry_points={
+    'console_scripts': [
+        'simple_publisher = bumperbot_py_examples.simple_publisher:main'
+    ],
+},
+```
+
+The format is `<executable name> = <package>.<file>:<function>`. Here, `ros2 run` calls `main()` in `simple_publisher.py`.
+
+### 3. Declare the dependencies in `package.xml`
+
+Add the packages the script imports:
+
+```xml
+<exec_depend>rclpy</exec_depend>
+<exec_depend>std_msgs</exec_depend>
+```
+
+### 4. Build, source and run
+
+From the workspace root:
+
+```bash
+colcon build
+. install/setup.bash      # same as: source install/setup.bash
+ros2 run bumperbot_py_examples simple_publisher
+```
+
+The node keeps running until you press `Ctrl+C`.
+
+### 5. Inspect the running node
+
+Leave the node running and use a second terminal (with ROS 2 sourced):
+
+| Command | What it shows |
+| --- | --- |
+| `ros2 topic list` | All active topics |
+| `ros2 topic echo /chatter` | The messages being published, live |
+| `ros2 topic info /chatter --verbose` | Message type, publishers, subscribers and QoS settings |
+| `ros2 topic hz /chatter` | How often messages are published, in Hz (messages per second) |
+
+`echo` and `hz` run until you press `Ctrl+C`. To inspect another topic, replace `/chatter` with its name.
+
+**`ros2 topic list`**: `/chatter` appears while the node is running. ROS 2 creates the other two itself.
+
+```
+/chatter
+/parameter_events
+/rosout
+```
+
+**`ros2 topic echo /chatter`**: the counter goes up by one with each message.
+
+```
+data: 'Hello ROS 2 - Counter: 15'
+---
+data: 'Hello ROS 2 - Counter: 16'
+---
+```
+
+**`ros2 topic info /chatter --verbose`** (shortened): one publisher, our node, and no subscribers yet.
+
+```
+Type: std_msgs/msg/String
+
+Publisher count: 1
+
+Node name: simple_publisher
+Node namespace: /
+Topic type: std_msgs/msg/String
+Endpoint type: PUBLISHER
+QoS profile:
+  Reliability: RELIABLE
+  Durability: VOLATILE
+
+Subscription count: 0
+```
+
+**`ros2 topic hz /chatter`**: an average rate of 1.000 means one message per second.
+
+```
+average rate: 1.000
+        min: 1.000s max: 1.000s std dev: 0.00005s window: 3
+```
+
+---
+
 ## Daily workflow
 
 ```bash
@@ -137,7 +241,9 @@ log/
 
 - [x] Create workspace and `src/`
 - [x] Create C++ and Python example packages
-- [ ] Write a first publisher/subscriber node in each package
+- [x] Write a first Python publisher node (`simple_publisher`)
+- [ ] Write a Python subscriber node
+- [ ] Write a C++ publisher and subscriber node
 - [ ] Robot description (URDF)
 - [ ] Simulation (Gazebo)
 - [ ] Control and navigation
