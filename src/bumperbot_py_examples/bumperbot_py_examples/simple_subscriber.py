@@ -18,7 +18,7 @@ def main():
     simple_subscriber = SimpleSubscriber()
     rclpy.spin(simple_subscriber)
 
-    simple_publisher.destroy_node()
+    simple_subscriber.destroy_node()
     rclpy.shutdown()
 
 if __name__ == "__main__":
