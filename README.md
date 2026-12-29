@@ -370,7 +370,3 @@ log/
 - [ ] Robot description (URDF)
 - [ ] Simulation (Gazebo)
 - [ ] Control and navigation
-
-
-<img width="1080" height="993" alt="WhatsApp Image 2026-12-29 at 12 53 44 PM" src="https://github.com/user-attachments/assets/22213bfb-ceb6-4351-aa65-fe259d46928f" />
-
