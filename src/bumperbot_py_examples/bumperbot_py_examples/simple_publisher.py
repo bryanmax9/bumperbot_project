@@ -6,10 +6,10 @@ class SimplePublisher(Node):
     def __init__(self):
         super().__init__("simple_publisher") #initialize the component of the Node class we are inheriting from rclpy and name the node "simple_publisher"
 
-        self.pub_ = self.create_publisher(String, "chatter", 10) #create the publisher that sends string messages into the "chatter" topic with buffer(wait time) of 10
+        self.pub_ = self.create_publisher(String, "chatter", 10) #create the publisher that sends string messages into the "chatter" topic with a queue size of 10 (how many messages can be held while waiting to be sent)
 
         self.counter_ = 0 # count number of messages that we publish though the chatter topic
-        self.frequency_ = 1.0 # publish 1 message per second within the chatter topic
+        self.frequency_ = 1.0 # time in seconds between messages (a period, not Hz): 1.0 = 1 message per second, 2.0 = 1 message every 2 seconds
 
         self.get_logger().info("Publishing at %d Hz" % self.frequency_)
 

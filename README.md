@@ -201,6 +201,134 @@ average rate: 1.000
 
 ---
 
+## Example: simple Python subscriber
+
+The `simple_subscriber` node listens to the `/chatter` topic and logs every message it receives.
+
+### 1. Write the node
+
+Create the script next to the publisher:
+
+```
+src/bumperbot_py_examples/bumperbot_py_examples/simple_subscriber.py
+```
+
+The key line creates the subscription:
+
+```python
+self.sub_ = self.create_subscription(String, "chatter", self.msgCallback, 10)
+```
+
+| Argument | Meaning |
+| --- | --- |
+| `String` | Message type, which must match the publisher's |
+| `"chatter"` | Topic to listen to |
+| `self.msgCallback` | Function ROS 2 calls each time a message arrives |
+| `10` | Queue size: how many messages can wait to be processed |
+
+### 2. Register it in `setup.py`
+
+Add a second entry to `console_scripts`, with a comma between the two:
+
+```python
+'console_scripts': [
+    'simple_publisher = bumperbot_py_examples.simple_publisher:main',
+    'simple_subscriber = bumperbot_py_examples.simple_subscriber:main'
+],
+```
+
+`package.xml` does not change, because the subscriber uses the same dependencies as the publisher (`rclpy` and `std_msgs`).
+
+### 3. Build, source and run
+
+From the workspace root:
+
+```bash
+colcon build
+. install/setup.bash
+ros2 run bumperbot_py_examples simple_subscriber
+```
+
+The node prints nothing at first: it is waiting for messages.
+
+### 4. Test it without the publisher node
+
+Leave the subscriber running. In a second terminal (with ROS 2 sourced), publish a message by hand:
+
+```bash
+ros2 topic pub /chatter std_msgs/msg/String "data: 'Hello ROS2'"
+```
+
+This sends the message once per second until you press `Ctrl+C`. The subscriber's terminal shows:
+
+```
+[INFO] [1798562076.217988169] [simple_subscriber]: I heard: Hello ROS2
+[INFO] [1798562077.205907919] [simple_subscriber]: I heard: Hello ROS2
+```
+
+This tests the subscriber on its own, so if something fails later you know which side to check.
+
+---
+
+## How nodes communicate
+
+With both nodes written, you can see the basic communication pattern the rest of the project builds on.
+
+```
+simple_publisher  ──publishes──▶  /chatter  ──delivers──▶  simple_subscriber
+     (node)                       (topic)                       (node)
+```
+
+- **Node**: a running program that does one job.
+- **Topic**: a named channel that carries one type of message.
+- **Publisher**: sends messages to a topic.
+- **Subscriber**: receives messages from a topic and runs a callback for each one.
+
+### Run both nodes together
+
+Terminal 1:
+
+```bash
+. install/setup.bash
+ros2 run bumperbot_py_examples simple_subscriber
+```
+
+Terminal 2:
+
+```bash
+. install/setup.bash
+ros2 run bumperbot_py_examples simple_publisher
+```
+
+The publisher logs one line when it starts:
+
+```
+[INFO] [1798562116.977834413] [simple_publisher]: Publishing at 1 Hz
+```
+
+The subscriber then logs each message as it arrives:
+
+```
+[INFO] [1798562117.980244767] [simple_subscriber]: I heard: Hello ROS 2 - Counter: 0
+[INFO] [1798562118.979573371] [simple_subscriber]: I heard: Hello ROS 2 - Counter: 1
+[INFO] [1798562119.979592894] [simple_subscriber]: I heard: Hello ROS 2 - Counter: 2
+```
+
+### What happens for each message
+
+1. A timer in `simple_publisher` fires once per second and calls `timerCallback()`.
+2. `timerCallback()` creates a `String` message and publishes it on `/chatter`.
+3. ROS 2 delivers the message to every node subscribed to `/chatter`.
+4. In `simple_subscriber`, `rclpy.spin()` keeps the node running and calls `msgCallback()`, which logs the text.
+
+### Why it matters
+
+The two nodes never refer to each other; they only share a topic name and a message type. That is why the subscriber worked the same way with `ros2 topic pub` as with `simple_publisher`. You can replace, restart or add nodes without changing the others, and a topic can have many publishers and subscribers.
+
+A robot uses the same pattern: for example, one node can publish sensor readings while another subscribes to them to decide how to move.
+
+---
+
 ## Daily workflow
 
 ```bash
@@ -238,7 +366,7 @@ log/
 - [x] Create workspace and `src/`
 - [x] Create Python example package
 - [x] Write a first Python publisher node (`simple_publisher`)
-- [ ] Write a Python subscriber node
+- [x] Write a Python subscriber node (`simple_subscriber`)
 - [ ] Robot description (URDF)
 - [ ] Simulation (Gazebo)
 - [ ] Control and navigation
