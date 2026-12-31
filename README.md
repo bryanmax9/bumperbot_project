@@ -181,33 +181,39 @@ gazebo_resource_path = SetEnvironmentVariable("GZ_SIM_RESOURCE_PATH", model_path
 
 When a world asks for `model://my_table`, Gazebo looks for `models/my_table/`.
 
-### Run a world
+### Run a world and drive the robot (3 terminals)
 
-From the workspace root, build, source, then launch with the world's name:
+This is the full process for running this project in simulation. Each terminal does one job, and all three stay open:
+
+| Terminal | Job |
+| --- | --- |
+| 1 | Opens Gazebo with the world and the robot |
+| 2 | Starts the controllers that move the wheels |
+| 3 | Reads your keyboard and sends movement commands |
+
+**Before you start:** build the workspace, and install the keyboard tool (once only):
 
 ```bash
 cd ~/bumperbot_project
 colcon build
+sudo apt install ros-<distro>-teleop-twist-keyboard
+```
+
+The build should end with `Summary: 7 packages finished`.
+
+#### Terminal 1: open the world in Gazebo
+
+```bash
+cd ~/bumperbot_project
 . install/setup.bash
 ros2 launch bumperbot_description gazebo.launch.py world_name:=small_house
 ```
 
 Replace `small_house` with `small_warehouse`, `empty` or your own world's name. Leave out `world_name` to open the default, `empty`.
 
-The build should end with all packages finished:
+<img width="1066" height="834" alt="Terminal 1: Gazebo with the small_house world" src="https://github.com/user-attachments/assets/cc355538-f527-4416-828c-38fd5d31d90b" />
 
-```
-Summary: 7 packages finished [3.85s]
-```
-
-The launch then starts four processes (output shortened):
-
-```
-[INFO] [robot_state_publisher-1]: process started with pid [6138]
-[INFO] [ign gazebo-2]: process started with pid [6140]
-[INFO] [create-3]: process started with pid [6142]
-[INFO] [parameter_bridge-4]: process started with pid [6145]
-```
+This starts four processes:
 
 | Process | What it does |
 | --- | --- |
@@ -216,46 +222,11 @@ The launch then starts four processes (output shortened):
 | `create` | Places the robot in the world |
 | `parameter_bridge` | Passes the simulation clock and IMU data from Gazebo to ROS 2 |
 
-Running on different Terminals:
+Yellow `[Wrn]` messages about `QT` or `QML` come from Gazebo's window and can usually be ignored.
 
-Terminal 1 (UI):
-```
-brill@bryanmax9:~/bumperbot_project$ ros2 launch bumperbot_description gazebo.launch.py world_name:=small_house
-```
+#### Terminal 2: start the controllers
 
-<img width="1066" height="834" alt="image" src="https://github.com/user-attachments/assets/cc355538-f527-4416-828c-38fd5d31d90b" />
-
-
-Terminal 2 (activate and setup controllers):
-```
-brill@bryanmax9:~/bumperbot_project$ . install/setup.bash
-brill@bryanmax9:~/bumperbot_project$ ros2 launch bumperbot_controller controller.launch.py use_simple_controller:=False
-```
-
-<img width="1062" height="841" alt="image" src="https://github.com/user-attachments/assets/72d6f606-2a8d-4016-b003-f4f12f9dfa41" />
-
-Terminal 3 (Run the Controller that registers users input for movement):
-```
-brill@bryanmax9:~/bumperbot_project$ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p stamped:=true -p use_sim_time:=true -r cmd_vel:=/bumperbot_controller/cmd_vel
-```
-
-<img width="2079" height="837" alt="image" src="https://github.com/user-attachments/assets/044cad43-f60b-417b-b53c-54e924494442" />
-
-
-Yellow `[Wrn]` messages about `QT` or `QML` come from Gazebo's window and can usually be ignored. Press `Ctrl+C` in the terminal to stop everything.
-
-Both launch files accept `world_name`:
-
-| Command | What it starts |
-| --- | --- |
-| `ros2 launch bumperbot_description gazebo.launch.py world_name:=small_house` | Only Gazebo, the world and the robot; good for checking a world |
-| `ros2 launch bumperbot_bringup simulated_robot.launch.py world_name:=small_house` | The same, plus the controller and joystick, so you can drive the robot |
-
-### Drive the robot in the world
-
-`gazebo.launch.py` does not start the controllers, so the robot cannot move yet. Leave Gazebo running and open two more terminals.
-
-**Terminal 2: start the controllers**
+The robot cannot move until its controllers are running. Once Gazebo is open:
 
 ```bash
 cd ~/bumperbot_project
@@ -263,27 +234,19 @@ cd ~/bumperbot_project
 ros2 launch bumperbot_controller controller.launch.py use_simple_controller:=False
 ```
 
-Wait for this line, and keep the terminal open:
+Wait for `Configured and activated bumperbot_controller` before continuing.
 
-```
-Configured and activated bumperbot_controller
-```
+<img width="1062" height="841" alt="Terminal 2: starting the controllers" src="https://github.com/user-attachments/assets/72d6f606-2a8d-4016-b003-f4f12f9dfa41" />
 
-**Terminal 3: drive with the keyboard**
-
-Install the keyboard tool once:
-
-```bash
-sudo apt install ros-<distro>-teleop-twist-keyboard
-```
-
-Then run it:
+#### Terminal 3: drive with the keyboard
 
 ```bash
 cd ~/bumperbot_project
 . install/setup.bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p stamped:=true -p use_sim_time:=true -r cmd_vel:=/bumperbot_controller/cmd_vel
 ```
+
+<img width="2079" height="837" alt="Terminal 3: driving with the keyboard" src="https://github.com/user-attachments/assets/044cad43-f60b-417b-b53c-54e924494442" />
 
 Click on terminal 3 so it receives your keys, then hold a key to move:
 
@@ -302,7 +265,17 @@ The robot stops shortly after you release the key. The options in the command ma
 - `use_sim_time:=true` uses Gazebo's clock. Without it, the robot keeps moving after you release the key.
 - `-r cmd_vel:=...` sends the commands to the controller's topic.
 
-Do not start the controllers this way if you launched `simulated_robot.launch.py`, because it already starts them. In that case, run only the keyboard command.
+To stop everything, press `Ctrl+C` in each terminal.
+
+#### Shortcut: start terminals 1 and 2 together
+
+The bringup launch file starts Gazebo, the controllers and joystick support with one command:
+
+```bash
+ros2 launch bumperbot_bringup simulated_robot.launch.py world_name:=small_house
+```
+
+Skip terminal 2 in this case, because the controllers are already running. To drive with the keyboard, run the terminal 3 command as usual.
 
 ### Add your own world
 
