@@ -216,8 +216,31 @@ The launch then starts four processes (output shortened):
 | `create` | Places the robot in the world |
 | `parameter_bridge` | Passes the simulation clock and IMU data from Gazebo to ROS 2 |
 
-<!-- Screenshot: save it as docs/images/small_house.png -->
-![Bumperbot in the small_house world](docs/images/small_house.png)
+Running on different Terminals:
+
+Terminal 1 (UI):
+```
+brill@bryanmax9:~/bumperbot_project$ ros2 launch bumperbot_description gazebo.launch.py world_name:=small_house
+```
+
+<img width="1066" height="834" alt="image" src="https://github.com/user-attachments/assets/cc355538-f527-4416-828c-38fd5d31d90b" />
+
+
+Terminal 2 (activate and setup controllers):
+```
+brill@bryanmax9:~/bumperbot_project$ . install/setup.bash
+brill@bryanmax9:~/bumperbot_project$ ros2 launch bumperbot_controller controller.launch.py use_simple_controller:=False
+```
+
+<img width="1062" height="841" alt="image" src="https://github.com/user-attachments/assets/72d6f606-2a8d-4016-b003-f4f12f9dfa41" />
+
+Terminal 3 (Run the Controller that registers users input for movement):
+```
+brill@bryanmax9:~/bumperbot_project$ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p stamped:=true -p use_sim_time:=true -r cmd_vel:=/bumperbot_controller/cmd_vel
+```
+
+<img width="2079" height="837" alt="image" src="https://github.com/user-attachments/assets/044cad43-f60b-417b-b53c-54e924494442" />
+
 
 Yellow `[Wrn]` messages about `QT` or `QML` come from Gazebo's window and can usually be ignored. Press `Ctrl+C` in the terminal to stop everything.
 
